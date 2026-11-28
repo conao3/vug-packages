@@ -61,7 +61,7 @@ jobs:
         env:
           HEAD_SHA: ${{ inputs.head || github.sha }}
         run: python3 .github/scripts/package-builds.py checkout
-      - uses: cachix/install-nix-action@v32.0.0
+      - uses: cachix/install-nix-action@v32.1.0
       - name: Set up vug sandbox
         env:
           VUG_TAG: ${{ needs.plan.outputs.tag }}
