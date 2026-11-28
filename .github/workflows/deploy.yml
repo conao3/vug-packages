@@ -135,7 +135,7 @@ jobs:
           BASE_SHA: ${{ inputs.base }}
           HEAD_SHA: ${{ github.sha }}
         run: python3 .github/scripts/package-builds.py cache-checkout
-      - uses: actions/download-artifact@v8.0.1
+      - uses: actions/download-artifact@v8.0.2
         with:
           pattern: cache-shard-*
           path: ${{ runner.temp }}/cache-shards
