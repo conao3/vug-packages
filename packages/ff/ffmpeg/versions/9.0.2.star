@@ -4,5 +4,5 @@ RECORD = nix_output(
     version = "9.0.2",
     nixpkgs_rev = "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
     nix_attribute = ["ffmpeg"],
-    outputs = ["bin", "out"],
+    outputs = ["bin"],
 )

@@ -13,6 +13,12 @@ Measured on 2026-12-03 against this tree after the Starlark migration.
 The 1196 musl recipe packages, `services/`, `systems/` and `seed.toml` were
 removed. Their last state is kept at tag `v0.2.29`.
 
+Every converted record resolves to the store paths the TOML record pinned,
+except `python-torch`: it now references `python3Packages.torch` with output
+`out` only, so the ten propagated Python modules the old record pinned as
+extra outputs come from the environment declaration. The i686 records use
+`pkgsi686Linux.<attribute>` on `x86_64-linux` and keep their store paths.
+
 ## Pull requests
 
 Denominator: every pull request of this repository, 179 (171 merged, 8
@@ -37,21 +43,21 @@ under a different attribute: `boehmgc`, `fdk_aac`, `delta`, `icu`,
 ## Cache size of two generations
 
 `python3 .github/scripts/nix-outputs.py record measure --nixpkgs-rev records
---nixpkgs-rev c555305170f8bdcc9d420912c04cdf3d6d61d08c` resolves the 105
+--nixpkgs-rev c555305170f8bdcc9d420912c04cdf3d6d61d08c` resolves the 103
 outputs of the 99 records at their pinned revisions and at a later
 `nixos-unstable` commit and walks both closures on cache.nixos.org. Every
 path had a valid `cache.nixos.org-1` signature.
 
 | Generation | Paths | Compressed (`FileSize`) | NAR |
 | --- | --- | --- | --- |
-| Pinned records | 944 | 3.54 GB | 12.48 GB |
-| `c555305` | 948 | 3.10 GB | 12.42 GB |
-| Both (union) | 1890 | 6.57 GB | 24.82 GB |
+| Pinned records | 1006 | 3.78 GB | 13.42 GB |
+| `c555305` | 1010 | 3.29 GB | 13.35 GB |
+| Both (union) | 2014 | 7.01 GB | 26.69 GB |
 
 ## Custom R2
 
 Not needed. cache.nixos.org serves both generations of every
 `nix-output` closure, and there are no exceptions, so the registry's own
-cache holds 0 bytes. Even mirroring both generations (6.57 GB) would fit
+cache holds 0 bytes. Even mirroring both generations (7.01 GB) would fit
 under the 9 GB cap of the existing cache bucket. Future private exceptions
 go to an existing authenticated Attic or Cachix cache.
