@@ -1,8 +1,0 @@
-name = "libbluray"
-license = "LGPL-2.1-or-later"
-
-[upstream]
-homepage = "https://www.videolan.org/developers/libbluray.html"
-sources = [
-  "https://get.videolan.org/libbluray/",
-]

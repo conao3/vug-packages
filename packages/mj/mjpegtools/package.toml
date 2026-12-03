@@ -1,8 +1,0 @@
-name = "mjpegtools"
-license = "GPL-2.0-or-later"
-
-[upstream]
-homepage = "https://mjpeg.sourceforge.io/"
-sources = [
-  "https://downloads.sourceforge.net/mjpeg/",
-]

@@ -1,8 +1,0 @@
-name = "vulkan-loader"
-license = "Apache-2.0"
-
-[upstream]
-homepage = "https://github.com/KhronosGroup/Vulkan-Loader"
-sources = [
-  "https://github.com/KhronosGroup/Vulkan-Loader/archive/",
-]

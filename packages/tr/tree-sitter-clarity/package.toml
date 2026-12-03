@@ -1,7 +1,0 @@
-name = "tree-sitter-clarity"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/xlittlerag/tree-sitter-clarity/archive/",
-]

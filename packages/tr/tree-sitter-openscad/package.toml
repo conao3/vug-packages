@@ -1,7 +1,0 @@
-name = "tree-sitter-openscad"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/openscad/tree-sitter-openscad/archive/",
-]

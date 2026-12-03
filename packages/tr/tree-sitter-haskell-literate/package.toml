@@ -1,7 +1,0 @@
-name = "tree-sitter-haskell-literate"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/LaurentRDC/tree-sitter-haskell-literate/archive/",
-]

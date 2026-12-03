@@ -1,8 +1,0 @@
-name = "python-fontparts"
-license = "MIT"
-
-[upstream]
-homepage = "https://github.com/robotools/fontParts"
-sources = [
-  "https://files.pythonhosted.org/packages/source/f/fontparts/",
-]

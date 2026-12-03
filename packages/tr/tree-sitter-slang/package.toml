@@ -1,7 +1,0 @@
-name = "tree-sitter-slang"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/tree-sitter-grammars/tree-sitter-slang/archive/",
-]

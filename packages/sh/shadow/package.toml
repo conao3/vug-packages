@@ -1,8 +1,0 @@
-name = "shadow"
-license = "BSD-3-Clause"
-
-[upstream]
-homepage = "https://github.com/shadow-maint/shadow"
-sources = [
-  "https://github.com/shadow-maint/shadow/releases/download/",
-]

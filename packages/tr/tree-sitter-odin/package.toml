@@ -1,7 +1,0 @@
-name = "tree-sitter-odin"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/tree-sitter-grammars/tree-sitter-odin/archive/",
-]

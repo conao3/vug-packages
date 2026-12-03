@@ -1,7 +1,0 @@
-name = "tree-sitter-nasm"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/naclsn/tree-sitter-nasm/archive/",
-]

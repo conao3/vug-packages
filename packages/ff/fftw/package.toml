@@ -1,8 +1,0 @@
-name = "fftw"
-license = "GPL-2.0-or-later"
-
-[upstream]
-homepage = "https://fftw.org/"
-sources = [
-  "https://fftw.org/",
-]

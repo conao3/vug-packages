@@ -1,8 +1,0 @@
-name = "libmicrohttpd"
-license = "LGPL-2.1-or-later"
-
-[upstream]
-homepage = "https://www.gnu.org/software/libmicrohttpd/"
-sources = [
-  "https://ftp.gnu.org/gnu/libmicrohttpd/",
-]

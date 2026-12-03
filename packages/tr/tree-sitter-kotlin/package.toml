@@ -1,7 +1,0 @@
-name = "tree-sitter-kotlin"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/fwcd/tree-sitter-kotlin/archive/",
-]

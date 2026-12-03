@@ -1,8 +1,0 @@
-name = "python-filelock"
-license = "MIT"
-
-[upstream]
-homepage = "https://github.com/tox-dev/filelock"
-sources = [
-  "https://files.pythonhosted.org/packages/source/f/filelock/",
-]

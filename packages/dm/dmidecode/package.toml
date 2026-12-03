@@ -1,8 +1,0 @@
-name = "dmidecode"
-license = "GPL-2.0-or-later"
-
-[upstream]
-homepage = "https://www.nongnu.org/dmidecode/"
-sources = [
-  "https://download.savannah.gnu.org/releases/dmidecode/",
-]

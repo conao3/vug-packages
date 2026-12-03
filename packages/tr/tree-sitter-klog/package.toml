@@ -1,7 +1,0 @@
-name = "tree-sitter-klog"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/Ansimorph/tree-sitter-klog/archive/",
-]

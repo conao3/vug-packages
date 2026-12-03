@@ -1,8 +1,0 @@
-name = "libxml2"
-license = "MIT"
-
-[upstream]
-homepage = "https://gitlab.gnome.org/GNOME/libxml2"
-sources = [
-  "https://download.gnome.org/sources/libxml2/2.15/",
-]

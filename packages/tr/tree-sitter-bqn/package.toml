@@ -1,7 +1,0 @@
-name = "tree-sitter-bqn"
-license = "MPL-2.0"
-
-[upstream]
-sources = [
-  "https://github.com/shnarazk/tree-sitter-bqn/archive/",
-]

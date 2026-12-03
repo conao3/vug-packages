@@ -1,7 +1,0 @@
-name = "tree-sitter-smali"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/amaanq/tree-sitter-smali/archive/",
-]

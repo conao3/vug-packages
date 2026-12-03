@@ -1,7 +1,0 @@
-name = "tree-sitter-jjtemplate"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/bryceberger/tree-sitter-jjtemplate/archive/",
-]
