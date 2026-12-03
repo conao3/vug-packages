@@ -1,7 +1,0 @@
-name = "tree-sitter-org"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/nvim-orgmode/tree-sitter-org/archive/",
-]

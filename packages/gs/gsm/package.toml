@@ -1,8 +1,0 @@
-name = "gsm"
-license = "TU-Berlin-2.0"
-
-[upstream]
-homepage = "https://www.quut.com/gsm/"
-sources = [
-  "https://www.quut.com/gsm/",
-]

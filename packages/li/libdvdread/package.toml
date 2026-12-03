@@ -1,8 +1,0 @@
-name = "libdvdread"
-license = "GPL-2.0-or-later"
-
-[upstream]
-homepage = "https://www.videolan.org/developers/libdvdread.html"
-sources = [
-  "https://download.videolan.org/pub/videolan/libdvdread/",
-]

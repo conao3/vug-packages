@@ -1,7 +1,0 @@
-name = "tree-sitter-bitbake"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/tree-sitter-grammars/tree-sitter-bitbake/archive/",
-]

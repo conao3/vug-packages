@@ -1,8 +1,0 @@
-name = "capstone"
-license = "BSD-3-Clause"
-
-[upstream]
-homepage = "https://www.capstone-engine.org/"
-sources = [
-  "https://github.com/capstone-engine/capstone/archive/",
-]

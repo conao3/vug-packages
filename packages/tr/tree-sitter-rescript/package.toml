@@ -1,7 +1,0 @@
-name = "tree-sitter-rescript"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/rescript-lang/tree-sitter-rescript/archive/",
-]

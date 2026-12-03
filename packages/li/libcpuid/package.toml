@@ -1,8 +1,0 @@
-name = "libcpuid"
-license = "BSD-2-Clause"
-
-[upstream]
-homepage = "https://libcpuid.sourceforge.net/"
-sources = [
-  "https://github.com/anrieff/libcpuid/releases/download/",
-]

@@ -1,7 +1,0 @@
-name = "tree-sitter-wikitext"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/wikimedia/tree-sitter-wikitext/archive/",
-]

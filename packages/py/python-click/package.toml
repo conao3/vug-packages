@@ -1,8 +1,0 @@
-name = "python-click"
-license = "BSD-3-Clause"
-
-[upstream]
-homepage = "https://click.palletsprojects.com/"
-sources = [
-  "https://files.pythonhosted.org/packages/source/c/click/",
-]

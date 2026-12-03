@@ -1,8 +1,0 @@
-name = "aws-crt-cpp"
-license = "Apache-2.0"
-
-[upstream]
-homepage = "https://github.com/awslabs/aws-crt-cpp"
-sources = [
-  "https://github.com/awslabs/aws-crt-cpp/archive/",
-]

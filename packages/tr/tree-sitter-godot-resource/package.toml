@@ -1,7 +1,0 @@
-name = "tree-sitter-godot-resource"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/prestonknopp/tree-sitter-godot-resource/archive/",
-]

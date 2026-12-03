@@ -1,8 +1,0 @@
-name = "libxscrnsaver"
-license = "X11"
-
-[upstream]
-homepage = "https://gitlab.freedesktop.org/xorg/lib/libxscrnsaver"
-sources = [
-  "https://www.x.org/releases/individual/lib/",
-]

@@ -1,8 +1,0 @@
-name = "gtest"
-license = "BSD-3-Clause"
-
-[upstream]
-homepage = "https://github.com/google/googletest"
-sources = [
-  "https://github.com/google/googletest/archive/refs/tags/",
-]

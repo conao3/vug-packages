@@ -1,7 +1,0 @@
-name = "tree-sitter-typst"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/uben0/tree-sitter-typst/archive/",
-]

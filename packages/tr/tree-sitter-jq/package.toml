@@ -1,7 +1,0 @@
-name = "tree-sitter-jq"
-license = "BSD-3-Clause"
-
-[upstream]
-sources = [
-  "https://github.com/flurie/tree-sitter-jq/archive/",
-]

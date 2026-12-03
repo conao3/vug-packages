@@ -1,7 +1,0 @@
-name = "tree-sitter-tiger"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/ambroisie/tree-sitter-tiger/archive/",
-]

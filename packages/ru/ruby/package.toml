@@ -1,8 +1,0 @@
-name = "ruby"
-license = "Ruby OR BSD-2-Clause"
-
-[upstream]
-homepage = "https://www.ruby-lang.org/"
-sources = [
-  "https://cache.ruby-lang.org/pub/ruby/",
-]

@@ -1,8 +1,0 @@
-name = "live555"
-license = "LGPL-3.0-or-later"
-
-[upstream]
-homepage = "http://www.live555.com/liveMedia/"
-sources = [
-  "https://download.videolan.org/contrib/live555/",
-]

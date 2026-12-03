@@ -1,7 +1,0 @@
-name = "tree-sitter-jsdoc"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/tree-sitter/tree-sitter-jsdoc/archive/",
-]

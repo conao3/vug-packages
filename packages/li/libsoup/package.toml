@@ -1,8 +1,0 @@
-name = "libsoup"
-license = "LGPL-2.0-or-later"
-
-[upstream]
-homepage = "https://gitlab.gnome.org/GNOME/libsoup"
-sources = [
-  "https://download.gnome.org/sources/libsoup/",
-]

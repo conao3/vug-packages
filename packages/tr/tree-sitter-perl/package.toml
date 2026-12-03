@@ -1,7 +1,0 @@
-name = "tree-sitter-perl"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/ganezdragon/tree-sitter-perl/archive/",
-]

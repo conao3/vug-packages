@@ -1,8 +1,0 @@
-name = "libxft"
-license = "MIT"
-
-[upstream]
-homepage = "https://gitlab.freedesktop.org/xorg/lib/libxft"
-sources = [
-  "https://www.x.org/releases/individual/lib/",
-]

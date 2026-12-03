@@ -1,6 +1,0 @@
---- a/utils/nfsdctl/nfsdctl.c
-+++ b/utils/nfsdctl/nfsdctl.c
-@@ -22,2 +22,3 @@
- #include <limits.h>
-+#include <libgen.h>
- 

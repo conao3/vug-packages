@@ -5,7 +5,7 @@ import re
 import ssl
 import subprocess
 import sys
-import tomllib
+import os
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -69,7 +69,8 @@ def narinfo(path):
     ) != len(set(references)):
         raise ValueError(f"{path}: invalid References")
     fingerprint = f"1;{path};{nar_hash};{size};{','.join(sorted(references))}"
-    return nar_hash, references, fingerprint, signatures
+    file_size = int(fields.get("FileSize", "0"))
+    return nar_hash, references, fingerprint, signatures, file_size, int(size)
 
 
 class Cache:
@@ -84,7 +85,7 @@ class Cache:
     def verify(self, path):
         if path in self.verified:
             return self.verified[path]
-        nar_hash, references, fingerprint, signatures = narinfo(path)
+        nar_hash, references, fingerprint, signatures, _, _ = narinfo(path)
         message_file = self.directory / "message"
         signature_file = self.directory / "signature"
         message_file.write_text(fingerprint, encoding="ascii")
@@ -117,151 +118,97 @@ class Cache:
                 return self.verified[path]
         raise ValueError(f"{path}: missing valid {KEY_NAME} signature")
 
-    def check_closure(self, outputs):
-        pending = set()
-        for output in outputs.values():
-            path = output["store-path"]
-            actual_hash, _ = self.verify(path)
-            if actual_hash != output["nar-hash"]:
-                raise ValueError(
-                    f"{path}: expected {output['nar-hash']}, got {actual_hash}"
-                )
-            pending.add(path)
+    def closure(self, paths):
+        pending = set(paths)
         visited = set()
         with ThreadPoolExecutor(max_workers=12) as executor:
             while pending:
-                if len(visited) + len(pending) > 4096:
-                    raise ValueError("Nix reference closure exceeds 4096 paths")
+                if len(visited) + len(pending) > 16384:
+                    raise ValueError("Nix reference closure exceeds 16384 paths")
                 list(executor.map(narinfo, sorted(pending - self.verified.keys())))
                 visited.update(pending)
                 pending = {
                     ref for path in pending for ref in self.verify(path)[1]
                 } - visited
-        return len(visited)
+        return visited
 
 
 def run(*command):
     return subprocess.check_output(command, text=True)
 
 
-def version_record(version, system, revision, attribute, outputs):
-    lines = [
-        f"version = {json.dumps(version)}",
-        "",
-        "[build]",
-        'kind = "nix-output"',
-        f"system = {json.dumps(system)}",
-        f"nixpkgs-rev = {json.dumps(revision)}",
-        f"attribute = {json.dumps(attribute)}",
-    ]
-    for name, output in sorted(outputs.items()):
-        lines.extend(
-            [
-                "",
-                f"[build.nix-outputs.{json.dumps(name)}]",
-                f"store-path = {json.dumps(output['store-path'])}",
-                f"nar-hash = {json.dumps(output['nar-hash'])}",
-                f"expose = {json.dumps(sorted(output['expose']))}",
-            ]
-        )
-    lines.extend(
-        [
-            "",
-            "[dependencies]",
-            "build = []",
-            "run = []",
-            "",
-            "[check]",
-            "enabled = false",
-            "skip = []",
-        ]
+def run(*command):
+    return subprocess.check_output(command, text=True)
+
+
+def evaluated(root):
+    vug = os.environ.get("VUG", "vug")
+    result = subprocess.run(
+        [vug, "record", "check-tree", "--root", root, "--evaluated"],
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    return "\n".join(lines)
+    report = json.loads(result.stdout)
+    if result.returncode != 0 or report["Errors"]:
+        raise ValueError("\n".join(report["Errors"]) or result.stderr)
+    return {
+        path: record
+        for path, record in report["Records"].items()
+        if re.fullmatch(r"packages/[^/]+/[^/]+/versions/[^/]+\.star", path)
+    }
 
 
-def generate_version(args, cache):
-    if not re.fullmatch(r"[0-9a-f]{40}", args.nixpkgs_rev):
-        raise ValueError("--nixpkgs-rev requires a full lowercase Git commit SHA")
-    if not re.fullmatch(
-        r"[a-z0-9_]+-[a-z0-9_]+", args.system
-    ) or not ATTRIBUTE.fullmatch(args.attribute):
-        raise ValueError("invalid --system or --attribute")
-    paths = {}
-    if args.store_path:
-        if not args.version:
-            raise ValueError("--store-path requires --version")
-        for selection in args.store_path:
-            name, _, path = selection.partition(":")
-            if (
-                not OUTPUT.fullmatch(name)
-                or name in paths
-                or not STORE_PATH.fullmatch(path)
-            ):
-                raise ValueError(
-                    f"invalid store path selection {selection!r}; "
-                    "expected a unique OUTPUT:/nix/store/HASH-NAME"
-                )
-            paths[name] = path
-        version = args.version
-        names = list(paths)
-    else:
-        if args.version is not None:
-            raise ValueError("--version requires --store-path")
-        names = args.outputs or ["out"]
-        if len(set(names)) != len(names) or any(
-            not OUTPUT.fullmatch(name) for name in names
-        ):
-            raise ValueError("--outputs requires unique output names")
+def nix_string(value):
+    return json.dumps(value).replace("${", "\\${")
 
-    exposed = {name: [] for name in names}
-    for selection in args.expose:
-        name, separator, path = selection.partition(":")
-        parts = path.split("/")
-        if (
-            not separator
-            or name not in exposed
-            or len(parts) < 2
-            or parts[0] not in {"bin", "share"}
-            or any(part in {"", ".", ".."} for part in parts)
-            or "\\" in path
-        ):
-            raise ValueError(
-                f"invalid exposure {selection!r}; expected OUTPUT:bin/FILE or OUTPUT:share/FILE"
+
+def store_paths(records, revision=None):
+    groups = {}
+    for path, record in records.items():
+        build = record["build"]
+        for name in build["nix_attribute"]:
+            if not ATTRIBUTE.fullmatch(name) or "." in name:
+                raise ValueError(f"{path}: invalid attribute component {name}")
+        for output in build["outputs"]:
+            if not OUTPUT.fullmatch(output):
+                raise ValueError(f"{path}: invalid output {output}")
+        key = revision or build["nixpkgs_rev"], build["nix_system"]
+        if not re.fullmatch(r"[0-9a-f]{40}", key[0]):
+            raise ValueError(f"{path}: nixpkgs_rev must be a commit")
+        groups.setdefault(key, {})[path] = build
+    result = {}
+    for (rev, system), builds in sorted(groups.items()):
+        fields = []
+        for path, build in sorted(builds.items()):
+            attribute = ".".join(nix_string(name) for name in build["nix_attribute"])
+            outputs = " ".join(
+                f"{nix_string(output)} = p.{attribute}.{nix_string(output)}.outPath;"
+                for output in build["outputs"]
             )
-        exposed[name].append(path)
-
-    if not paths:
-        installable = f"github:NixOS/nixpkgs/{args.nixpkgs_rev}#legacyPackages.{args.system}.{args.attribute}"
-        nix_eval = (
-            "nix",
-            "--extra-experimental-features",
-            "nix-command flakes",
-            "eval",
-            "--option",
-            "allow-import-from-derivation",
-            "false",
-            "--raw",
+            fields.append(f"{nix_string(path)} = {{ {outputs} }};")
+        expression = (
+            f"let p = (builtins.getFlake {nix_string(f'github:NixOS/nixpkgs/{rev}')})"
+            f".legacyPackages.{nix_string(system)}; in {{ {' '.join(fields)} }}"
         )
-        version = run(*nix_eval, f"{installable}.version").strip()
-        paths = {
-            name: run(*nix_eval, f"{installable}.{name}.outPath").strip()
-            for name in names
-        }
-    outputs = {}
-    for name, path in paths.items():
-        nar_hash, _ = cache.verify(path)
-        outputs[name] = {
-            "store-path": path,
-            "nar-hash": nar_hash,
-            "expose": exposed[name],
-        }
-    cache.check_closure(outputs)
-    print(
-        version_record(version, args.system, args.nixpkgs_rev, args.attribute, outputs)
-    )
+        result.update(
+            json.loads(
+                run(
+                    "nix",
+                    "eval",
+                    "--json",
+                    "--impure",
+                    "--extra-experimental-features",
+                    "nix-command flakes",
+                    "--expr",
+                    expression,
+                )
+            )
+        )
+    return result
 
 
-def check_closure(args, cache):
+def changed(args, records):
     base = run(
         "git", "rev-parse", "--verify", "--end-of-options", f"{args.base}^{{commit}}"
     ).strip()
@@ -269,69 +216,83 @@ def check_closure(args, cache):
         "git", "rev-parse", "--verify", "--end-of-options", f"{args.head}^{{commit}}"
     ).strip()
     files = run(
-        "git",
-        "diff",
-        "--name-only",
-        "--diff-filter=ACMRT",
-        "-z",
-        base,
-        head,
-        "--",
-        "packages/",
+        "git", "diff", "--name-only", "--diff-filter=ACMRT", "-z", base, head, "--"
     ).split("\0")
+    if any(path.startswith("lib/") for path in files):
+        return records
+    return {path: records[path] for path in files if path in records}
+
+
+def check_closure(args, cache):
+    records = changed(args, evaluated("."))
     failed = False
-    count = 0
-    for path in files:
-        if not re.fullmatch(r"packages/[^/]+/[^/]+/versions/[^/]+\.toml", path):
-            continue
+    for path, outputs in sorted(store_paths(records).items()):
         try:
-            record = tomllib.loads(run("git", "show", f"{head}:{path}"))
-            build = record.get("build", {})
-            if not isinstance(build, dict):
-                raise TypeError("build must be a table")
-            if build.get("kind") == "nix-output":
-                outputs = build["nix-outputs"]
-                if not isinstance(outputs, dict) or not outputs:
-                    raise ValueError("nix-outputs must be a nonempty table")
-                paths = cache.check_closure(outputs)
-                print(f"{path}: {paths} signed cache paths")
-                count += 1
-        except (
-            KeyError,
-            OSError,
-            TypeError,
-            ValueError,
-            subprocess.CalledProcessError,
-        ) as error:
+            for output in outputs.values():
+                if not STORE_PATH.fullmatch(output):
+                    raise ValueError(f"invalid store path {output}")
+            print(f"{path}: {len(cache.closure(outputs.values()))} signed cache paths")
+        except (OSError, ValueError, URLError) as error:
             print(f"{path}: {error}", *getattr(error, "__notes__", []), file=sys.stderr)
             failed = True
-    print(f"Verified {count} Nix output records")
+    print(f"Verified {len(records)} Nix output records")
     return 254 if failed else 0
+
+
+def measure(args, cache):
+    records = evaluated(".")
+    generations = []
+    union = set()
+    for revision in args.nixpkgs_rev or ["records"]:
+        revision = None if revision == "records" else revision
+        roots = [
+            output
+            for outputs in store_paths(records, revision).values()
+            for output in outputs.values()
+        ]
+        paths = cache.closure(roots)
+        union |= paths
+        generations.append(
+            {
+                "nixpkgs_rev": revision or "records",
+                "roots": len(roots),
+                "paths": len(paths),
+                "file_size": sum(narinfo(path)[4] for path in paths),
+                "nar_size": sum(narinfo(path)[5] for path in paths),
+            }
+        )
+    print(
+        json.dumps(
+            {
+                "records": len(records),
+                "generations": generations,
+                "union": {
+                    "paths": len(union),
+                    "file_size": sum(narinfo(path)[4] for path in union),
+                    "nar_size": sum(narinfo(path)[5] for path in union),
+                },
+            },
+            indent=2,
+        )
+    )
+    return 0
 
 
 def main():
     parser = argparse.ArgumentParser()
     group = parser.add_subparsers(required=True).add_parser("record")
     operations = group.add_subparsers(required=True)
-    generate = operations.add_parser(
-        "generate-version",
-        help="Write a version record from evaluated or explicit Nix outputs",
-    )
-    generate.add_argument("--nixpkgs-rev", required=True)
-    generate.add_argument("--system", required=True)
-    generate.add_argument("--attribute", required=True)
-    selection = generate.add_mutually_exclusive_group()
-    selection.add_argument("--outputs", nargs="+")
-    selection.add_argument("--store-path", action="append", metavar="OUTPUT:PATH")
-    generate.add_argument("--version", help="Package version for explicit store paths")
-    generate.add_argument("--expose", nargs="*", default=[], metavar="OUTPUT:PATH")
-    generate.set_defaults(operation=generate_version)
     check = operations.add_parser(
         "check-closure", help="Verify signed cache closures of changed version records"
     )
     check.add_argument("--base", required=True)
     check.add_argument("--head", required=True)
     check.set_defaults(operation=check_closure)
+    size = operations.add_parser(
+        "measure", help="Report the compressed cache size of the record closures"
+    )
+    size.add_argument("--nixpkgs-rev", action="append", metavar="REV")
+    size.set_defaults(operation=measure)
     args = parser.parse_args()
 
     try:

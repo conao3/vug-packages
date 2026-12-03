@@ -1,8 +1,0 @@
-name = "fontconfig"
-license = "MIT"
-
-[upstream]
-homepage = "https://www.freedesktop.org/wiki/Software/fontconfig/"
-sources = [
-  "https://www.freedesktop.org/software/fontconfig/release/",
-]

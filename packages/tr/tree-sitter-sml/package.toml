@@ -1,7 +1,0 @@
-name = "tree-sitter-sml"
-license = "MIT"
-
-[upstream]
-sources = [
-  "https://github.com/MatthewFluet/tree-sitter-sml/archive/",
-]
