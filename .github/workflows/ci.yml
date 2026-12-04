@@ -7,7 +7,6 @@ permissions:
   contents: read
 env:
   VUG: github:conao3/rust-vug/b4c993c7cd5cfab5d8c9a6675b84422cbfea4c0e
-  VUG_CACHE: ${{ github.workspace }}/../vug-cache
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -20,24 +19,24 @@ jobs:
       - id: restore
         uses: actions/cache/restore@v6.1.0
         with:
-          path: ${{ env.VUG_CACHE }}
+          path: ${{ runner.temp }}/vug-cache
           key: vug-${{ env.VUG }}
       - name: Build vug without its test suite
         if: steps.restore.outputs.cache-hit != 'true'
         run: |
           out=$(nix build --impure --no-link --print-out-paths --expr \
             "(builtins.getFlake \"$VUG\").packages.x86_64-linux.default.overrideAttrs { doCheck = false; }")
-          nix copy --to "file://$VUG_CACHE?compression=zstd" "$out"
-          echo "$out" > "$VUG_CACHE/out-path"
+          nix copy --to "file://$RUNNER_TEMP/vug-cache?compression=zstd" "$out"
+          echo "$out" > "$RUNNER_TEMP/vug-cache/out-path"
       - if: steps.restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6.1.0
         with:
-          path: ${{ env.VUG_CACHE }}
+          path: ${{ runner.temp }}/vug-cache
           key: vug-${{ env.VUG }}
       - name: Install vug
         run: |
-          out=$(cat "$VUG_CACHE/out-path")
-          nix copy --from "file://$VUG_CACHE" --no-check-sigs "$out"
+          out=$(cat "$RUNNER_TEMP/vug-cache/out-path")
+          nix copy --from "file://$RUNNER_TEMP/vug-cache" --no-check-sigs "$out"
           echo "VUG_BIN=$out/bin/vug" >> "$GITHUB_ENV"
       - run: '"$VUG_BIN" record check-tree --root .'
       - name: Verify changed Nix output closures
