@@ -5,14 +5,10 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  VUG: github:conao3/rust-vug/d1c2bc23a65e74b69194eb0df99a8f1437174cfe
 jobs:
   check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: cachix/install-nix-action@v32.1.0
-      - run: nix run github:conao3/rust-vug/d1c2bc23a65e74b69194eb0df99a8f1437174cfe -- record check-tree --root .
-  nix-output-closures:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -20,14 +16,35 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: cachix/install-nix-action@v32.1.0
-      - run: nix build github:conao3/rust-vug/d1c2bc23a65e74b69194eb0df99a8f1437174cfe -o vug
+      - id: restore
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/vug-cache
+          key: vug-${{ env.VUG }}
+      - name: Build vug without its test suite
+        if: steps.restore.outputs.cache-hit != 'true'
+        run: |
+          out=$(nix build --impure --no-link --print-out-paths --expr \
+            "(builtins.getFlake \"$VUG\").packages.x86_64-linux.default.overrideAttrs { doCheck = false; }")
+          nix copy --to "file://$RUNNER_TEMP/vug-cache?compression=zstd" "$out"
+          echo "$out" > "$RUNNER_TEMP/vug-cache/out-path"
+      - if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/vug-cache
+          key: vug-${{ env.VUG }}
+      - name: Install vug
+        run: |
+          out=$(cat "$RUNNER_TEMP/vug-cache/out-path")
+          nix copy --from "file://$RUNNER_TEMP/vug-cache" --no-check-sigs "$out"
+          echo "VUG_BIN=$out/bin/vug" >> "$GITHUB_ENV"
+      - run: '"$VUG_BIN" record check-tree --root .'
       - name: Verify changed Nix output closures
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.sha }}
-          VUG: vug/bin/vug
         run: |
           if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
             BASE=$(git merge-base origin/master "$HEAD")
           fi
-          python3 .github/scripts/nix-outputs.py record check-closure --base "$BASE" --head "$HEAD"
+          VUG=$VUG_BIN python3 .github/scripts/nix-outputs.py record check-closure --base "$BASE" --head "$HEAD"
