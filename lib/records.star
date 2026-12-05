@@ -1,9 +1,19 @@
-"""Record constructors for the vug-packages registry.
+"""Record constructors for the vug-packages exception registry.
 
 Changes to this file require owner approval.
 """
 
-def package(name, license, sources, homepage = None):
+def package(
+        name,
+        license,
+        reason,
+        recipe,
+        nix_attribute,
+        sources,
+        outputs = ["out"],
+        nix_system = "x86_64-linux",
+        visibility = "public",
+        homepage = None):
     upstream = {"sources": sources}
     if homepage != None:
         upstream["homepage"] = homepage
@@ -11,52 +21,27 @@ def package(name, license, sources, homepage = None):
         "schema_version": 1,
         "name": name,
         "license": license,
+        "visibility": visibility,
+        "reason": reason,
+        "recipe": recipe,
+        "nix_system": nix_system,
+        "nix_attribute": nix_attribute,
+        "outputs": outputs,
         "upstream": upstream,
     }
 
-def nix_output(version, nixpkgs_rev, nix_attribute, outputs = ["out"], nix_system = "x86_64-linux"):
-    return {
-        "schema_version": 1,
-        "version": version,
-        "build": {
-            "kind": "nix-output",
-            "nix_system": nix_system,
-            "nixpkgs_rev": nixpkgs_rev,
-            "nix_attribute": nix_attribute,
-            "outputs": outputs,
-        },
-    }
-
-def overlay_record(
-        version,
-        source,
-        visibility,
-        reason,
-        recipe,
-        overlay,
-        nixpkgs_rev,
-        nix_attribute,
-        outputs = ["out"],
-        nix_system = "x86_64-linux",
-        patches = [],
-        dependencies = None):
+def version(version, nixpkgs_rev, url, sha256, patches = None, dependencies = None):
     record = {
         "schema_version": 1,
         "version": version,
-        "source": source,
-        "build": {
-            "kind": "overlay",
-            "visibility": visibility,
-            "reason": reason,
-            "recipe": recipe,
-            "overlay": overlay,
-            "nix_system": nix_system,
-            "nixpkgs_rev": nixpkgs_rev,
-            "nix_attribute": nix_attribute,
-            "outputs": outputs,
+        "nixpkgs_rev": nixpkgs_rev,
+        "source": {
+            "url": url,
+            "sha256": sha256,
         },
-        "patches": patches,
     }
+    if patches != None:
+        record["patches"] = patches
     if dependencies != None:
         record["dependencies"] = dependencies
     return record

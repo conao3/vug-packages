@@ -1,38 +1,27 @@
 # vug-packages
 
-The public package registry for [vug](https://github.com/conao3/rust-vug).
-Every record is deterministic Starlark: it is evaluated without I/O, network,
-environment variables, time, randomness or processes, and may only `load()`
-`//lib/*.star` and modules of its own package.
+The public exception-overlay registry for [vug](https://github.com/conao3/rust-vug).
+Standard packages resolve directly from the Nixpkgs revision pinned in `vug.star` and `cache.nixos.org`.
+This repository holds only public exception overlays (`fast-lane`, `missing`, `patch`, and `upstream-binary`).
 
 ```text
 lib/
   records.star
+recipes/
+  brave.nix
 packages/
-  im/imagemagick/
+  br/brave/
     package.star
     versions/
-      7.1.2-35.star
+      1.100.59.star
 ```
 
-`package.star` exports `PACKAGE`; `versions/<version>.star` exports
-`RECORD`. Almost every record is a `nix-output` reference to an output of a
-pinned Nixpkgs revision that cache.nixos.org already serves:
+Each package uses a two-layer model:
 
-```python
-load("//lib/records.star", "nix_output")
+1. Owner-approved package metadata (`packages/<shard>/<name>/package.star`) and Nix recipe (`recipes/<name>.nix`, or built-in `nix-package` / `unpack-elf`).
+2. Pure Starlark version data (`packages/<shard>/<name>/versions/<version>.star`), evaluated deterministically without I/O, network, environment variables, time, randomness, or processes.
 
-RECORD = nix_output(
-    version = "7.1.2-35",
-    nixpkgs_rev = "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
-    nix_attribute = ["imagemagick"],
-    outputs = ["out"],
-)
-```
-
-The few packages that Nixpkgs cannot serve are public `overlay` records
-(`overlay_record` in `lib/records.star`). Private exceptions never enter this
-repository; see [docs/records.md](docs/records.md).
+Once a package's metadata and recipe are approved by the owner, a PR that only adds a new `versions/<version>.star` within the approved upstream origin is verified by 8 mechanical checks in `ts-vug-gate`, merged automatically, and published as a signed Nix binary cache output.
 
 Check the tree with:
 
@@ -40,6 +29,4 @@ Check the tree with:
 $ nix run github:conao3/rust-vug -- record check-tree --root .
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for adding a package and
-[docs/cache-measurement.md](docs/cache-measurement.md) for the cache and
-review measurements.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/records.md](docs/records.md) for record details.
