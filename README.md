@@ -1,5 +1,8 @@
 # vug-packages
 
+> [!NOTE]
+> **Project status**: `vug-packages` is no longer under active development. This repository remains public as a reference; see [Three Walls I Hit Building vug, a Custom Environment Manager on Nix, in 16 Days](https://s.conao3.com/blog/2026/126d56) for the measured results behind this decision.
+
 The public exception-overlay registry for [vug](https://github.com/conao3/rust-vug).
 Standard packages resolve directly from the Nixpkgs revision pinned in `vug.star` and `cache.nixos.org`.
 This repository holds only public exception overlays (`fast-lane`, `missing`, `patch`, and `upstream-binary`).
