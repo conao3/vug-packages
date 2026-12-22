@@ -3,6 +3,10 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 env:
@@ -10,21 +14,26 @@ env:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: cachix/install-nix-action@v32.1.1
+      - name: Check Nix recipe syntax
+        run: |
+          for f in recipes/*.nix; do
+            nix-instantiate --parse "$f" > /dev/null
+          done
       - id: restore
         uses: actions/cache/restore@v6.1.0
         with:
           path: ${{ runner.temp }}/vug-cache
-          key: vug-${{ env.VUG }}
+          key: vug-${{ runner.os }}-${{ runner.arch }}-${{ env.VUG }}
       - name: Build vug without its test suite
         if: steps.restore.outputs.cache-hit != 'true'
         run: |
-          out=$(nix build --impure --no-link --print-out-paths --expr \
+          out=$(nix build --no-link --print-out-paths --expr \
             "(builtins.getFlake \"$VUG\").packages.x86_64-linux.default.overrideAttrs { doCheck = false; }")
           nix copy --to "file://$RUNNER_TEMP/vug-cache?compression=zstd" "$out"
           echo "$out" > "$RUNNER_TEMP/vug-cache/out-path"
@@ -32,10 +41,17 @@ jobs:
         uses: actions/cache/save@v6.1.0
         with:
           path: ${{ runner.temp }}/vug-cache
-          key: vug-${{ env.VUG }}
+          key: vug-${{ runner.os }}-${{ runner.arch }}-${{ env.VUG }}
       - name: Install vug
         run: |
+          test -s "$RUNNER_TEMP/vug-cache/out-path"
           out=$(cat "$RUNNER_TEMP/vug-cache/out-path")
+          if [[ ! "$out" =~ ^/nix/store/[0123456789abcdfghijklmnpqrsvwxyz]{32}-[A-Za-z0-9+._?=-]+$ ]]; then
+            echo "Invalid cached store path: $out" >&2
+            exit 1
+          fi
+          # Fork pull requests cannot write to the default-branch Actions cache, so unsigned local restore is confined to the branch scope.
           nix copy --from "file://$RUNNER_TEMP/vug-cache" --no-check-sigs "$out"
+          test -x "$out/bin/vug"
           echo "VUG_BIN=$out/bin/vug" >> "$GITHUB_ENV"
       - run: '"$VUG_BIN" record check-tree --root .'
