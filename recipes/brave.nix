@@ -1,5 +1,6 @@
 {
   pkgs,
+  # Passed by the vug overlay caller; unused because this recipe builds a standalone derivation.
   prev ? null,
   version,
   src,
@@ -59,6 +60,7 @@ let
     pkgs.speechd-minimal
     pkgs.libkrb5
     pkgs.vulkan-loader
+    # Loaded dynamically by bundled libqt6_shim.so for Qt 6 desktop integration.
     pkgs.qt6.qtbase
     pkgs.libpulseaudio
     pkgs.libva
@@ -90,6 +92,7 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [
     pkgs.dpkg
+    pkgs.patchelf
     (pkgs.buildPackages.wrapGAppsHook3.override {
       makeWrapper = pkgs.buildPackages.makeShellWrapper;
     })
@@ -103,77 +106,109 @@ stdenv.mkDerivation {
     pkgs.adwaita-icon-theme
   ];
 
+  unpackPhase = ''
+    runHook preUnpack
+
+    (
+      set -o pipefail
+      dpkg-deb --fsys-tarfile "$src" | tar -x --no-same-permissions --no-same-owner
+    )
+    chmod -R u+w .
+
+    runHook postUnpack
+  '';
+
   installPhase = ''
     runHook preInstall
 
-    mkdir -p $out $out/bin
+    mkdir -p "$out" "$out/bin"
 
-    cp -R usr/share $out
-    cp -R opt/ $out/opt
+    cp -R usr/share "$out"
+    cp -R opt/ "$out/opt"
 
-    export BINARYWRAPPER=$out/opt/brave.com/${optName}/${innerWrapper}
+    BINARYWRAPPER="$out/opt/brave.com/${optName}/${innerWrapper}"
 
-    substituteInPlace $BINARYWRAPPER \
-      --replace-fail /bin/bash ${stdenv.shell} \
+    substituteInPlace "$BINARYWRAPPER" \
+      --replace-fail /bin/bash "${stdenv.shell}" \
       --replace-fail 'CHROME_WRAPPER' 'WRAPPER'
 
-    ln -sf $BINARYWRAPPER $out/bin/brave
+    ln -sf "$BINARYWRAPPER" "$out/bin/brave"
 
-    for exe in $out/opt/brave.com/${optName}/{${innerBinary},chrome_crashpad_handler,chrome-management-service,chrome-sandbox}; do
-      if [ -f "$exe" ]; then
+    mainBinary="$out/opt/brave.com/${optName}/${innerBinary}"
+    if [ ! -f "$mainBinary" ]; then
+      echo "Missing main binary: $mainBinary" >&2
+      exit 1
+    fi
+
+    interpreter="$(cat "$NIX_CC/nix-support/dynamic-linker")"
+    while IFS= read -r -d "" exe; do
+      if patchelf --print-interpreter "$exe" >/dev/null 2>&1; then
         patchelf \
-          --set-interpreter "$(cat $NIX_CC/nix-support/dynamic-linker)" \
+          --set-interpreter "$interpreter" \
           --set-rpath "${rpath}" "$exe"
+      fi
+    done < <(find "$out/opt/brave.com/${optName}" -type f -print0)
+
+    substituteInPlace \
+      "$out/share/applications/${fileBase}.desktop" \
+      "$out/share/applications/${appId}.desktop" \
+      --replace-fail "/usr/bin/${upstreamBin}" "$out/bin/brave"
+    substituteInPlace "$out/share/gnome-control-center/default-apps/${fileBase}.xml" \
+      --replace-fail /opt/brave.com "$out/opt/brave.com"
+    substituteInPlace "$out/opt/brave.com/${optName}/default-app-block" \
+      --replace-fail /opt/brave.com "$out/opt/brave.com"
+
+    for icon in 16 24 32 48 64 128 256; do
+      if [ -f "$out/opt/brave.com/${optName}/product_logo_''${icon}.png" ]; then
+        mkdir -p "$out/share/icons/hicolor/''${icon}x''${icon}/apps"
+        ln -s "$out/opt/brave.com/${optName}/product_logo_''${icon}.png" \
+          "$out/share/icons/hicolor/''${icon}x''${icon}/apps/${fileBase}.png"
       fi
     done
 
-    substituteInPlace $out/share/applications/{${fileBase},${appId}}.desktop \
-      --replace-fail /usr/bin/${upstreamBin} $out/bin/brave
-    substituteInPlace $out/share/gnome-control-center/default-apps/${fileBase}.xml \
-      --replace-fail /opt/brave.com $out/opt/brave.com
-    substituteInPlace $out/opt/brave.com/${optName}/default-app-block \
-      --replace-fail /opt/brave.com $out/opt/brave.com
+    rm -f "$out/opt/brave.com/${optName}/libvulkan.so.1"
+    ln -s "${lib.getLib pkgs.vulkan-loader}/lib/libvulkan.so.1" \
+      "$out/opt/brave.com/${optName}/libvulkan.so.1"
 
-    for icon in 16 24 32 48 64 128 256; do
-      mkdir -p $out/share/icons/hicolor/''${icon}x''${icon}/apps
-      ln -s $out/opt/brave.com/${optName}/product_logo_''${icon}.png \
-        $out/share/icons/hicolor/''${icon}x''${icon}/apps/${fileBase}.png
-    done
-
-    rm $out/opt/brave.com/${optName}/libvulkan.so.1
-    ln -s ${lib.getLib pkgs.vulkan-loader}/lib/libvulkan.so.1 $out/opt/brave.com/${optName}/libvulkan.so.1
-
-    ln -sf ${pkgs.xdg-utils}/bin/xdg-settings $out/opt/brave.com/${optName}/xdg-settings
-    ln -sf ${pkgs.xdg-utils}/bin/xdg-mime $out/opt/brave.com/${optName}/xdg-mime
+    ln -sf "${pkgs.xdg-utils}/bin/xdg-settings" "$out/opt/brave.com/${optName}/xdg-settings"
+    ln -sf "${pkgs.xdg-utils}/bin/xdg-mime" "$out/opt/brave.com/${optName}/xdg-mime"
 
     runHook postInstall
   '';
 
   preFixup = ''
     gappsWrapperArgs+=(
-      --prefix LD_LIBRARY_PATH : ${rpath}
-      --prefix PATH : ${binpath}
-      --suffix PATH : ${
+      --prefix LD_LIBRARY_PATH : "${rpath}"
+      --prefix PATH : "${binpath}"
+      --suffix PATH : "${
         lib.makeBinPath [
           pkgs.xdg-utils
           pkgs.coreutils
         ]
-      }
+      }"
       --set CHROME_WRAPPER brave
-      --add-flags "--enable-features=${lib.strings.concatStringsSep "," enableFeatures}\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+,WaylandWindowDecorations --enable-wayland-ime=true}}"
+      --add-flags "--enable-features=${lib.strings.concatStringsSep "," enableFeatures}\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+,WaylandWindowDecorations}}"
       --add-flags "--disable-features=${lib.strings.concatStringsSep "," disableFeatures}"
+      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--enable-wayland-ime=true}}"
       --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto}}"
     )
   '';
 
   installCheckPhase = ''
-    $out/opt/brave.com/${optName}/brave --version
+    runHook preInstallCheck
+
+    "${stdenv.shell}" -n "$out/bin/brave"
+    HOME="$TMPDIR" "$out/bin/brave" --version | grep -Fq "${version}"
+    "$out/opt/brave.com/${optName}/${innerBinary}" --version | grep -Fq "${version}"
+
+    runHook postInstallCheck
   '';
 
   meta = {
     homepage = "https://brave.com/";
     description = "Privacy-oriented browser for Desktop and Laptop computers";
     license = lib.licenses.mpl20;
+    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     platforms = [ "x86_64-linux" ];
     mainProgram = "brave";
   };
