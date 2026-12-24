@@ -10,7 +10,9 @@ concurrency:
 permissions:
   contents: read
 env:
+  # Keep in step with the VUG pin in the ts-vug-gate workflows.
   VUG: github:conao3/rust-vug/a012e0971ec3bd329e13f0c28df81ccd0372440e
+  NIXPKGS: github:NixOS/nixpkgs/643809054d65fdd466a63e3155b8c498cb483c04
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -25,6 +27,8 @@ jobs:
           for f in recipes/*.nix; do
             nix-instantiate --parse "$f" > /dev/null
           done
+      - name: Check Nix formatting
+        run: nix run "$NIXPKGS#nixfmt" -- --check recipes/*.nix scripts/*.nix
       - id: restore
         uses: actions/cache/restore@v6.1.0
         with:
@@ -55,3 +59,7 @@ jobs:
           test -x "$out/bin/vug"
           echo "VUG_BIN=$out/bin/vug" >> "$GITHUB_ENV"
       - run: '"$VUG_BIN" record check-tree --root .'
+      - name: Test record constructors
+        run: python3 tests/test_records.py
+      - name: Check duplicate sources and evaluate recipes
+        run: python3 scripts/check_registry.py

@@ -1,3 +1,6 @@
+# Derived from Nixpkgs (MIT License, Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors):
+# https://github.com/NixOS/nixpkgs/blob/643809054d65fdd466a63e3155b8c498cb483c04/pkgs/applications/networking/browsers/brave/make-brave.nix
+# See NOTICE for the full license text.
 {
   pkgs,
   # Passed by the vug overlay caller; unused because this recipe builds a standalone derivation.
