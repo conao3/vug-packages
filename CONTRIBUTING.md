@@ -35,6 +35,8 @@ To check the tree locally (keep the `rust-vug` revision aligned with `env.VUG` i
 $ nix run github:conao3/rust-vug/a012e0971ec3bd329e13f0c28df81ccd0372440e -- record check-tree --root .
 ```
 
+The full set of local verification commands is in [AGENTS.md](AGENTS.md#commits-and-local-verification).
+
 ## Review policy
 
 The merge gate evaluated `base` and `head` and classified the change:

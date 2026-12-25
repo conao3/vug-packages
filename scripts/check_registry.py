@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check what `vug record check-tree` leaves out.
 
 Rejects versions of one package that share a source URL or SHA-256, and
@@ -70,7 +69,7 @@ def evaluate_recipe(request, nixpkgs):
         path.write_text(json.dumps(request))
         command = ["nix-instantiate", "--eval", "--json", "--argstr", "request", str(path)]
         if nixpkgs:
-            command += ["--arg", "nixpkgs", str(nixpkgs)]
+            command += ["--argstr", "nixpkgs", str(nixpkgs)]
         command.append(str(Path(__file__).resolve().with_name("eval-recipe.nix")))
         result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0:

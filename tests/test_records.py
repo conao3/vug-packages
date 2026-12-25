@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Run the constructors in lib/records.star through `vug record check-tree`."""
 
 import hashlib
